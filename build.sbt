@@ -27,9 +27,11 @@ lazy val publishSettings = Seq(
     Developer("jelmerk", "Jelmer Kuperus", "jkuperus@gmail.com", url("https://github.com/jelmerk"))
   ),
 
+  ThisBuild / sonatypeCredentialHost := xerial.sbt.Sonatype.sonatypeCentralHost,
+
   ThisBuild / credentials += Credentials(
     "Sonatype Nexus Repository Manager",
-    "oss.sonatype.org",
+    xerial.sbt.Sonatype.sonatypeCentralHost,
     sys.env.getOrElse("NEXUS_USER", ""),
     sys.env.getOrElse("NEXUS_PASSWORD", "")
   ),
