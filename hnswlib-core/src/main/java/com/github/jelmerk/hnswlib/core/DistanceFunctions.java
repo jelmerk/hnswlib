@@ -256,7 +256,7 @@ public final class DistanceFunctions {
                 num += (u[i] + x) * (v[i] + y);
 
                 den1 += (float) Math.abs(Math.pow(u[i] + x, 2));
-                den2 += (float) Math.abs(Math.pow(v[i] + x, 2));
+                den2 += (float) Math.abs(Math.pow(v[i] + y, 2));
             }
 
             return 1f - (num / ((float) Math.sqrt(den1) * (float) Math.sqrt(den2)));
@@ -463,7 +463,7 @@ public final class DistanceFunctions {
                 num += (u[i] + x) * (v[i] + y);
 
                 den1 += Math.abs(Math.pow(u[i] + x, 2));
-                den2 += Math.abs(Math.pow(v[i] + x, 2));
+                den2 += Math.abs(Math.pow(v[i] + y, 2));
             }
 
             return 1 - (num / (Math.sqrt(den1) * Math.sqrt(den2)));

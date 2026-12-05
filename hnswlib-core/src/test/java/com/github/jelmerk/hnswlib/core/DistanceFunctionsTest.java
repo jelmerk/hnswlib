@@ -57,6 +57,13 @@ class DistanceFunctionsTest {
     }
 
     @Test
+    void floatCorrelationDistanceWithDifferentMeans() {
+        float[] u = new float[] { 1f, 0f, 0f, 2f };
+        float[] v = new float[] { 0f, 5f, 6f, 0f };
+        assertThat((double) DistanceFunctions.FLOAT_CORRELATION_DISTANCE.distance(u, v), closeTo(1.89715, error));
+    }
+
+    @Test
     void floatManhattanDistance() {
         assertThat((double) DistanceFunctions.FLOAT_MANHATTAN_DISTANCE.distance(floatVector1, floatVector2), closeTo(0.04, error));
     }
@@ -94,6 +101,13 @@ class DistanceFunctionsTest {
     @Test
     void doubleCorrelationDistance() {
         assertThat(DistanceFunctions.DOUBLE_CORRELATION_DISTANCE.distance(doubleVector1, doubleVector2), closeTo(2, error));
+    }
+
+    @Test
+    void doubleCorrelationDistanceWithDifferentMeans() {
+        double[] u = new double[] { 1d, 0d, 0d, 2d };
+        double[] v = new double[] { 0d, 5d, 6d, 0d };
+        assertThat(DistanceFunctions.DOUBLE_CORRELATION_DISTANCE.distance(u, v), closeTo(1.89715, error));
     }
 
     @Test
