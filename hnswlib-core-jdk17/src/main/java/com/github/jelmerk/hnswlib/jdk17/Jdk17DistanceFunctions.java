@@ -234,7 +234,7 @@ public final class Jdk17DistanceFunctions {
                 FloatVector vecV = FloatVector.fromArray(SPECIES_FLOAT_128, v, i);
                 FloatVector num = vecU.sub(vecV).abs();
                 FloatVector denom = vecU.abs().add(vecV.abs());
-                vecSum = vecSum.add(num.div(denom));
+                vecSum = vecSum.add(num.div(denom).blend(0f, denom.eq(0f)));
             }
 
             float sum = vecSum.reduceLanes(VectorOperators.ADD);
@@ -262,7 +262,7 @@ public final class Jdk17DistanceFunctions {
                 FloatVector vecV = FloatVector.fromArray(SPECIES_FLOAT_256, v, i);
                 FloatVector num = vecU.sub(vecV).abs();
                 FloatVector denominator = vecU.abs().add(vecV.abs());
-                vecSum = vecSum.add(num.div(denominator));
+                vecSum = vecSum.add(num.div(denominator).blend(0f, denominator.eq(0f)));
             }
             float sum = vecSum.reduceLanes(VectorOperators.ADD);
             for (; i < u.length; i++) {

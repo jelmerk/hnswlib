@@ -20,6 +20,9 @@ public class Jdk17DistanceFunctionsTest {
     private final float[] floatVector1 = createRandomVector(66);
     private final float[] floatVector2 = createRandomVector(66);
 
+    private final float[] sharedZerosVector1 = new float[] { 0f, 1f, 0f, 2f, 0f, 0f, 0f, 0f, 3f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 2f, 1f };
+    private final float[] sharedZerosVector2 = new float[] { 0f, 2f, 0f, 2f, 0f, 0f, 0f, 1f, 1f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 1f, 1f };
+
     @Test
     void float128CosineDistance() {
         float result1 = DistanceFunctions.FLOAT_COSINE_DISTANCE.distance(floatVector1, floatVector2);
@@ -98,6 +101,20 @@ public class Jdk17DistanceFunctionsTest {
         float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_CANBERRA_DISTANCE.distance(floatVector1, floatVector2);
 
         assertThat((double) result2, closeTo(result1, error));
+    }
+
+    @Test
+    void float128CanberraDistanceWithSharedZeros() {
+        float result = Jdk17DistanceFunctions.VECTOR_FLOAT_128_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2);
+
+        assertThat((double) result, closeTo(DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2), error));
+    }
+
+    @Test
+    void float256CanberraDistanceWithSharedZeros() {
+        float result = Jdk17DistanceFunctions.VECTOR_FLOAT_256_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2);
+
+        assertThat((double) result, closeTo(DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2), error));
     }
 
     @Test
