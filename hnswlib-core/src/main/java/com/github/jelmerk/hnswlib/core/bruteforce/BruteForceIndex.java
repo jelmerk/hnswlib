@@ -4,7 +4,6 @@ import com.github.jelmerk.hnswlib.core.DistanceFunction;
 import com.github.jelmerk.hnswlib.core.Index;
 import com.github.jelmerk.hnswlib.core.Item;
 import com.github.jelmerk.hnswlib.core.SearchResult;
-import com.github.jelmerk.hnswlib.core.util.ClassLoaderObjectInputStream;
 import com.github.jelmerk.hnswlib.core.util.DummyComparator;
 
 import java.io.*;
@@ -271,12 +270,7 @@ public class BruteForceIndex<TId, TVector, TItem extends Item<TId, TVector>, TDi
      */
     @SuppressWarnings("unchecked")
     public static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> BruteForceIndex<TId, TVector, TItem, TDistance> load(InputStream inputStream, ClassLoader classLoader) throws IOException {
-
-        try(ObjectInputStream ois = new ClassLoaderObjectInputStream(classLoader, inputStream)) {
-            return (BruteForceIndex<TId, TVector, TItem, TDistance>) ois.readObject();
-        } catch (ClassNotFoundException e) {
-            throw new IllegalArgumentException("Could not read input file.", e);
-        }
+        return (BruteForceIndex<TId, TVector, TItem, TDistance>) Index.<TId, TVector, TItem, TDistance>load(inputStream, classLoader);
     }
 
     /**

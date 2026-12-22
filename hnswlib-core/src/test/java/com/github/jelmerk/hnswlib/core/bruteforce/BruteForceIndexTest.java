@@ -1,6 +1,7 @@
 package com.github.jelmerk.hnswlib.core.bruteforce;
 
 import com.github.jelmerk.hnswlib.core.DistanceFunctions;
+import com.github.jelmerk.hnswlib.core.Index;
 import com.github.jelmerk.hnswlib.core.ProgressUpdate;
 import com.github.jelmerk.hnswlib.core.SearchResult;
 import com.github.jelmerk.hnswlib.core.TestItem;
@@ -153,6 +154,20 @@ class BruteForceIndexTest {
         BruteForceIndex<String, float[], TestItem, Float> loadedIndex =
                 BruteForceIndex.load(new ByteArrayInputStream(in.toByteArray()));
 
+        assertThat(loadedIndex.size(), is(1));
+    }
+
+    @Test
+    void loadIndexWithoutKnowingItsType() throws IOException {
+        ByteArrayOutputStream in = new ByteArrayOutputStream();
+
+        index.add(item1);
+
+        index.save(in);
+
+        Index<String, float[], TestItem, Float> loadedIndex = Index.load(new ByteArrayInputStream(in.toByteArray()));
+
+        assertThat(loadedIndex, instanceOf(BruteForceIndex.class));
         assertThat(loadedIndex.size(), is(1));
     }
 

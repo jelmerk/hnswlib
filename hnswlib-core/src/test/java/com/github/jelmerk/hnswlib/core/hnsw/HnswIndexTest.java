@@ -218,6 +218,20 @@ class HnswIndexTest {
     }
 
     @Test
+    void loadIndexWithoutKnowingItsType() throws IOException {
+        ByteArrayOutputStream in = new ByteArrayOutputStream();
+
+        index.add(item1);
+
+        index.save(in);
+
+        Index<String, float[], TestItem, Float> loadedIndex = Index.load(new ByteArrayInputStream(in.toByteArray()));
+
+        assertThat(loadedIndex, instanceOf(HnswIndex.class));
+        assertThat(loadedIndex.size(), is(1));
+    }
+
+    @Test
     void emptyIndexIsImmutable() {
         HnswIndex<String, float[], TestItem, Float> index = HnswIndex.empty();
 

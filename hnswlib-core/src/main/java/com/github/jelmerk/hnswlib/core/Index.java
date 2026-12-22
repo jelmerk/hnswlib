@@ -1,5 +1,6 @@
 package com.github.jelmerk.hnswlib.core;
 
+import com.github.jelmerk.hnswlib.core.util.ClassLoaderObjectInputStream;
 import com.github.jelmerk.hnswlib.core.util.NamedThreadFactory;
 
 import java.io.*;
@@ -213,4 +214,109 @@ public interface Index<TId, TVector, TItem extends Item<TId, TVector>, TDistance
         save(Files.newOutputStream(path));
     }
 
+    /**
+     * Restores an index saved with {@link #save(OutputStream)} from a File, whatever the type of the index.
+     *
+     * @param file        File to restore the index from
+     * @param <TId>       Type of the external identifier of an item
+     * @param <TVector>   Type of the vector to perform distance calculation on
+     * @param <TItem>     Type of items stored in the index
+     * @param <TDistance> Type of distance between items (expect any numeric type: float, double, int, ..)
+     * @return The restored index
+     * @throws IOException in case of an I/O exception
+     */
+    static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> Index<TId, TVector, TItem, TDistance> load(File file)
+            throws IOException {
+        return load(new FileInputStream(file));
+    }
+
+    /**
+     * Restores an index saved with {@link #save(OutputStream)} from a File, whatever the type of the index.
+     *
+     * @param file        File to restore the index from
+     * @param classLoader the classloader to use
+     * @param <TId>       Type of the external identifier of an item
+     * @param <TVector>   Type of the vector to perform distance calculation on
+     * @param <TItem>     Type of items stored in the index
+     * @param <TDistance> Type of distance between items (expect any numeric type: float, double, int, ..)
+     * @return The restored index
+     * @throws IOException in case of an I/O exception
+     */
+    static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> Index<TId, TVector, TItem, TDistance> load(File file, ClassLoader classLoader)
+            throws IOException {
+        return load(new FileInputStream(file), classLoader);
+    }
+
+    /**
+     * Restores an index saved with {@link #save(OutputStream)} from a Path, whatever the type of the index.
+     *
+     * @param path        Path to restore the index from
+     * @param <TId>       Type of the external identifier of an item
+     * @param <TVector>   Type of the vector to perform distance calculation on
+     * @param <TItem>     Type of items stored in the index
+     * @param <TDistance> Type of distance between items (expect any numeric type: float, double, int, ..)
+     * @return The restored index
+     * @throws IOException in case of an I/O exception
+     */
+    static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> Index<TId, TVector, TItem, TDistance> load(Path path)
+            throws IOException {
+        return load(Files.newInputStream(path));
+    }
+
+    /**
+     * Restores an index saved with {@link #save(OutputStream)} from a Path, whatever the type of the index.
+     *
+     * @param path        Path to restore the index from
+     * @param classLoader the classloader to use
+     * @param <TId>       Type of the external identifier of an item
+     * @param <TVector>   Type of the vector to perform distance calculation on
+     * @param <TItem>     Type of items stored in the index
+     * @param <TDistance> Type of distance between items (expect any numeric type: float, double, int, ..)
+     * @return The restored index
+     * @throws IOException in case of an I/O exception
+     */
+    static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> Index<TId, TVector, TItem, TDistance> load(Path path, ClassLoader classLoader)
+            throws IOException {
+        return load(Files.newInputStream(path), classLoader);
+    }
+
+    /**
+     * Restores an index saved with {@link #save(OutputStream)} from an InputStream, whatever the type of the index.
+     *
+     * @param inputStream InputStream to restore the index from
+     * @param <TId>       Type of the external identifier of an item
+     * @param <TVector>   Type of the vector to perform distance calculation on
+     * @param <TItem>     Type of items stored in the index
+     * @param <TDistance> Type of distance between items (expect any numeric type: float, double, int, ..)
+     * @return The restored index
+     * @throws IOException              in case of an I/O exception
+     * @throws IllegalArgumentException in case the input cannot be read
+     */
+    static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> Index<TId, TVector, TItem, TDistance> load(InputStream inputStream)
+            throws IOException {
+        return load(inputStream, Thread.currentThread().getContextClassLoader());
+    }
+
+    /**
+     * Restores an index saved with {@link #save(OutputStream)} from an InputStream, whatever the type of the index.
+     *
+     * @param inputStream InputStream to restore the index from
+     * @param classLoader the classloader to use
+     * @param <TId>       Type of the external identifier of an item
+     * @param <TVector>   Type of the vector to perform distance calculation on
+     * @param <TItem>     Type of items stored in the index
+     * @param <TDistance> Type of distance between items (expect any numeric type: float, double, int, ..)
+     * @return The restored index
+     * @throws IOException              in case of an I/O exception
+     * @throws IllegalArgumentException in case the input cannot be read
+     */
+    @SuppressWarnings("unchecked")
+    static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> Index<TId, TVector, TItem, TDistance> load(InputStream inputStream, ClassLoader classLoader)
+            throws IOException {
+        try (ObjectInputStream ois = new ClassLoaderObjectInputStream(classLoader, inputStream)) {
+            return (Index<TId, TVector, TItem, TDistance>) ois.readObject();
+        } catch (ClassNotFoundException e) {
+            throw new IllegalArgumentException("Could not read input file.", e);
+        }
+    }
 }
