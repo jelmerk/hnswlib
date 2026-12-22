@@ -1,0 +1,32 @@
+name: Publish snapshot pipeline
+
+permissions:
+  contents: read
+
+on:
+  workflow_dispatch:
+
+jobs:
+  publish-maven-central-snapshots:
+    runs-on: ubuntu-22.04
+
+    env:
+      ENV: 'ci'
+      NEXUS_USER: ${{ secrets.NEXUS_USER }}
+      NEXUS_PASSWORD: ${{ secrets.NEXUS_PASSWORD }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - name: Publish snapshot to Maven Central
+        run: |
+          sbt -java-home "$JAVA_HOME_17_X64" clean +publish
+      - name: Summarize
+        run: |
+          version=$(
+            sbt -java-home "$JAVA_HOME_17_X64" -batch -error -Dsbt.supershell=false -Dsbt.color=false 'print hnswlibCore/version' \
+              | sed 's/\x1b\[[0-9;]*[A-Za-z]//g'
+          )
+          echo "Published \`com.github.jelmerk:hnswlib-*:${version}\`" >> "$GITHUB_STEP_SUMMARY"

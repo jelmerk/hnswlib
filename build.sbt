@@ -4,6 +4,7 @@ ThisBuild / scalaVersion := "2.12.18"
 ThisBuild / fork := true
 
 ThisBuild / dynverSonatypeSnapshots := true
+ThisBuild / dynverSeparator         := "-"
 
 ThisBuild / versionScheme := Some("early-semver")
 
@@ -36,7 +37,10 @@ lazy val publishSettings = Seq(
     sys.env.getOrElse("NEXUS_PASSWORD", "")
   ),
 
-  publishTo := sonatypePublishToBundle.value,
+  publishTo := {
+    if (isSnapshot.value) Some("central-snapshots" at "https://central.sonatype.com/repository/maven-snapshots/")
+    else sonatypePublishToBundle.value
+  },
   sonatypeSessionName := s"[sbt-sonatype] ${name.value} ${version.value}"
 
 )
