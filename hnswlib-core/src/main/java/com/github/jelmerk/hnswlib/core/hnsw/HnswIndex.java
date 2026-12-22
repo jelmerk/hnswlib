@@ -966,11 +966,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
     public static <TId, TVector, TItem extends Item<TId, TVector>, TDistance> HnswIndex<TId, TVector, TItem, TDistance> load(InputStream inputStream, ClassLoader classLoader)
             throws IOException {
 
-        try(ObjectInputStream ois = new ClassLoaderObjectInputStream(classLoader, inputStream)) {
-            return (HnswIndex<TId, TVector, TItem, TDistance>) ois.readObject();
-        } catch (ClassNotFoundException e) {
-            throw new IllegalArgumentException("Could not read input file.", e);
-        }
+        return (HnswIndex<TId, TVector, TItem, TDistance>) Index.<TId, TVector, TItem, TDistance>load(inputStream, classLoader);
     }
 
     private static IntArrayList readIntArrayList(ObjectInputStream ois, int initialSize) throws IOException {

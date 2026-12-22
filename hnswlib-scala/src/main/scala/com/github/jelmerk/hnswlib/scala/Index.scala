@@ -1,10 +1,14 @@
 package com.github.jelmerk.hnswlib.scala
 
-import java.io.{File, OutputStream}
+import java.io.{File, InputStream, OutputStream}
 import java.nio.file.Path
 import scala.collection.immutable.Seq
 
 import com.github.jelmerk.hnswlib.core.{Index => JIndex}
+import com.github.jelmerk.hnswlib.core.bruteforce.{BruteForceIndex => JBruteForceIndex}
+import com.github.jelmerk.hnswlib.core.hnsw.{HnswIndex => JHnswIndex}
+import com.github.jelmerk.hnswlib.scala.bruteforce.BruteForceIndex
+import com.github.jelmerk.hnswlib.scala.hnsw.HnswIndex
 /**
   * K-nearest neighbors search index.
   *
@@ -131,4 +135,62 @@ trait Index[TId, TVector, TItem <: Item[TId, TVector], TDistance] extends Iterab
     */
   def save(path: Path): Unit
 
+}
+
+object Index {
+
+  /**
+    * Restores an index saved with `save` from an InputStream, whatever the type of the index.
+    *
+    * @param inputStream InputStream to restore the index from
+    * @param classLoader the classloader to use
+    *
+    * @tparam TId Type of the external identifier of an item
+    * @tparam TVector Type of the vector to perform distance calculation on
+    * @tparam TItem Type of items stored in the index
+    * @tparam TDistance Type of distance between items (expect any numeric type: float, double, int, ..)
+    * @return The restored index
+    */
+  def loadFromInputStream[TId, TVector, TItem <: Item[TId, TVector], TDistance](inputStream: InputStream,
+                                                                                classLoader: ClassLoader = Thread.currentThread.getContextClassLoader)
+    : Index[TId, TVector, TItem, TDistance] = fromJava(JIndex.load(inputStream, classLoader))
+
+  /**
+    * Restores an index saved with `save` from a File, whatever the type of the index.
+    *
+    * @param file File to restore the index from
+    * @param classLoader the classloader to use
+    *
+    * @tparam TId Type of the external identifier of an item
+    * @tparam TVector Type of the vector to perform distance calculation on
+    * @tparam TItem Type of items stored in the index
+    * @tparam TDistance Type of distance between items (expect any numeric type: float, double, int, ..)
+    * @return The restored index
+    */
+  def loadFromFile[TId, TVector, TItem <: Item[TId, TVector], TDistance](file: File,
+                                                                         classLoader: ClassLoader = Thread.currentThread.getContextClassLoader)
+    : Index[TId, TVector, TItem, TDistance] = fromJava(JIndex.load(file, classLoader))
+
+  /**
+    * Restores an index saved with `save` from a Path, whatever the type of the index.
+    *
+    * @param path Path to restore the index from
+    * @param classLoader the classloader to use
+    *
+    * @tparam TId Type of the external identifier of an item
+    * @tparam TVector Type of the vector to perform distance calculation on
+    * @tparam TItem Type of items stored in the index
+    * @tparam TDistance Type of distance between items (expect any numeric type: float, double, int, ..)
+    * @return The restored index
+    */
+  def loadFromPath[TId, TVector, TItem <: Item[TId, TVector], TDistance](path: Path,
+                                                                         classLoader: ClassLoader = Thread.currentThread.getContextClassLoader)
+    : Index[TId, TVector, TItem, TDistance] = fromJava(JIndex.load(path, classLoader))
+
+  private def fromJava[TId, TVector, TItem <: Item[TId, TVector], TDistance](index: JIndex[TId, TVector, TItem, TDistance])
+    : Index[TId, TVector, TItem, TDistance] = index match {
+      case hnsw: JHnswIndex[TId, TVector, TItem, TDistance] => new HnswIndex(hnsw)
+      case bruteForce: JBruteForceIndex[TId, TVector, TItem, TDistance] => new BruteForceIndex(bruteForce)
+      case other => new ScalaIndexAdapter(other)
+    }
 }
