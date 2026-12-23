@@ -1,10 +1,12 @@
 package com.github.jelmerk.hnswlib.core.bruteforce;
 
+import com.github.jelmerk.hnswlib.core.Accountable;
 import com.github.jelmerk.hnswlib.core.DistanceFunction;
 import com.github.jelmerk.hnswlib.core.Index;
 import com.github.jelmerk.hnswlib.core.Item;
 import com.github.jelmerk.hnswlib.core.SearchResult;
 import com.github.jelmerk.hnswlib.core.util.DummyComparator;
+import com.github.jelmerk.hnswlib.core.util.RamUsage;
 
 import java.io.*;
 import java.nio.file.Files;
@@ -65,6 +67,32 @@ public class BruteForceIndex<TId, TVector, TItem extends Item<TId, TVector>, TDi
     @Override
     public Collection<TItem> items() {
         return items.values();
+    }
+
+    /**
+     * Returns the approximate heap memory used by this index, including the items it holds. Items that do not
+     * implement {@link Accountable} are estimated with {@link RamUsage#sizeOfItem(Item)}.
+     *
+     * @return the approximate memory usage in bytes
+     */
+    @Override
+    public long ramBytesUsed() {
+        long size = RamUsage.shallowSizeOfInstance(BruteForceIndex.class);
+
+        size += RamUsage.shallowSizeOfInstance(items.getClass()) + RamUsage.sizeOfHashMapEntries(items.size());
+        for (TItem item : items.values()) {
+            size += RamUsage.sizeOfItem(item);
+        }
+
+        int deletedCount = deletedItemVersions.size();
+        size += RamUsage.shallowSizeOfInstance(deletedItemVersions.getClass())
+                + RamUsage.sizeOfHashMapEntries(deletedCount)
+                + deletedCount * RamUsage.shallowSizeOfInstance(Long.class);
+        for (TId id : deletedItemVersions.keySet()) {
+            size += RamUsage.sizeOfKnownObject(id);
+        }
+
+        return size;
     }
 
     /**

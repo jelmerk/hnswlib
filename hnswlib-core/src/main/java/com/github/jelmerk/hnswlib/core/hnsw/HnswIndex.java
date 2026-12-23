@@ -218,7 +218,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
         IntArrayList[] connections = new IntArrayList[randomLevel + 1];
 
         for (int level = 0; level <= randomLevel; level++) {
-            int levelM = randomLevel == 0 ? maxM0 : maxM;
+            int levelM = level == 0 ? maxM0 : maxM;
             connections[level] = new IntArrayList(levelM);
         }
 
@@ -553,6 +553,52 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
         } finally {
             globalLock.unlock();
         }
+    }
+
+    /**
+     * Returns the approximate heap memory used by this index, including the items it holds. Items that do not
+     * implement {@link Accountable} are estimated with {@link RamUsage#sizeOfItem(Item)}.
+     *
+     * @return the approximate memory usage in bytes
+     */
+    @Override
+    public long ramBytesUsed() {
+        long size = RamUsage.shallowSizeOfInstance(HnswIndex.class);
+
+        AtomicReferenceArray<Node<TItem>> nodesCopy = this.nodes;
+        size += RamUsage.shallowSizeOfInstance(AtomicReferenceArray.class)
+                + RamUsage.sizeOfObjectArray(nodesCopy.length());
+
+        long bitSetSize = excludedCandidates.ramBytesUsed();
+        size += bitSetSize * (1 + visitedBitSetPool.maxPoolSize());
+
+        size += RamUsage.shallowSizeOfInstance(lookup.getClass())
+                + RamUsage.sizeOfOpenAddressingTable(lookup.size(), Integer.BYTES);
+        size += RamUsage.shallowSizeOfInstance(deletedItemVersions.getClass())
+                + RamUsage.sizeOfOpenAddressingTable(deletedItemVersions.size(), Long.BYTES);
+
+        int lockCount = locks.size();
+        size += RamUsage.shallowSizeOfInstance(locks.getClass())
+                + RamUsage.sizeOfHashMapEntries(lockCount)
+                + lockCount * RamUsage.shallowSizeOfInstance(Object.class);
+
+        long nodeSize = RamUsage.shallowSizeOfInstance(Node.class);
+        long listSize = RamUsage.shallowSizeOfInstance(IntArrayList.class);
+
+        int count = Math.min(nodeCount, nodesCopy.length());
+        for (int i = 0; i < count; i++) {
+            Node<TItem> node = nodesCopy.get(i);
+            if (node == null) {
+                continue;
+            }
+            size += nodeSize + RamUsage.sizeOfObjectArray(node.connections.length);
+            for (int level = 0; level < node.connections.length; level++) {
+                int capacity = Math.max(node.connections[level].size(), level == 0 ? maxM0 : maxM);
+                size += listSize + RamUsage.sizeOfIntArray(capacity);
+            }
+            size += RamUsage.sizeOfItem(node.item);
+        }
+        return size;
     }
 
     private PriorityQueue<NodeIdAndDistance<TDistance>> searchBaseLayer(
@@ -1133,6 +1179,11 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
     class ExactView implements Index<TId, TVector, TItem, TDistance> {
 
         private static final long serialVersionUID = 1L;
+
+        @Override
+        public long ramBytesUsed() {
+            return HnswIndex.this.ramBytesUsed();
+        }
 
         @Override
         public int size() {

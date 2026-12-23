@@ -73,6 +73,13 @@ class StatisticsDecoratorTest {
     }
 
     @Test
+    void returnsRamBytesUsed() {
+        long ramBytesUsed = 1234L;
+        given(approximativeIndex.ramBytesUsed()).willReturn(ramBytesUsed);
+        assertThat(decorator.ramBytesUsed(), is(ramBytesUsed));
+    }
+
+    @Test
     void timesGet() {
         Optional<TestItem> getResult = Optional.of(this.item1);
         given(approximativeIndex.get(this.item1.id())).willReturn(getResult);

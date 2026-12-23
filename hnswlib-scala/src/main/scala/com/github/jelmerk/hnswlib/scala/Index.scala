@@ -72,6 +72,13 @@ trait Index[TId, TVector, TItem <: Item[TId, TVector], TDistance] extends Iterab
   def size: Int
 
   /**
+    * Returns the approximate heap memory used by this index, including the items it holds.
+    *
+    * @return the approximate memory usage in bytes
+    */
+  def ramBytesUsed: Long
+
+  /**
     * Returns an item by its identifier. If the item does not exist in the index a NoSuchElementException is thrown.
     *
     * @param id unique identifier of the item to return

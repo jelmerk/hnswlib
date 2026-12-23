@@ -88,6 +88,7 @@ lazy val hnswlibCore = (project in file("hnswlib-core"))
     ),
     libraryDependencies ++= Seq(
       "org.eclipse.collections" % "eclipse-collections"  % "9.2.0",
+      "com.github.jbellis"      % "jamm"                 % "0.4.0"                          % Test,
       "org.hamcrest"            % "hamcrest-library"     % hamcrestVersion                  % Test,
       "org.junit.jupiter"       % "junit-jupiter-engine" % junitVersion                     % Test,
       "org.junit.jupiter"       % "junit-jupiter-api"    % junitVersion                     % Test,

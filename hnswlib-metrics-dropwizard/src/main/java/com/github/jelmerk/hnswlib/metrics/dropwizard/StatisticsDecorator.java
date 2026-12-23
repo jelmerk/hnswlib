@@ -141,6 +141,16 @@ public class StatisticsDecorator<TId, TVector, TItem extends Item<TId, TVector>,
     }
 
     /**
+     * Returns the approximate heap memory used by the approximative index.
+     *
+     * @return the approximate memory usage in bytes
+     */
+    @Override
+    public long ramBytesUsed() {
+        return approximativeIndex.ramBytesUsed();
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override

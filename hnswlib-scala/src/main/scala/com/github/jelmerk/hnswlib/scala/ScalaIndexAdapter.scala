@@ -35,6 +35,8 @@ private[scala] class ScalaIndexAdapter[TId, TVector, TItem <: Item[TId, TVector]
 
   override def size: Int = delegate.size
 
+  override def ramBytesUsed: Long = delegate.ramBytesUsed()
+
   override def apply(id: TId): TItem = get(id).getOrElse(throw new NoSuchElementException)
 
   override def get(id: TId): Option[TItem] = Option(delegate.get(id).orElse(null.asInstanceOf[TItem]))
