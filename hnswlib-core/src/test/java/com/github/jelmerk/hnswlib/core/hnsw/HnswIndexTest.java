@@ -244,4 +244,28 @@ class HnswIndexTest {
         assertThat(index.size(), is(0));
         assertThat(index.getDimensions(), is(0));
     }
+
+    @Test
+    void releasesIdLocksAfterConcurrentAdds() throws Exception {
+        HnswIndex<String, float[], TestItem, Float> concurrentIndex = HnswIndex
+                .newBuilder(dimensions, distanceFunction, 10_000)
+                .withRemoveEnabled()
+                .build();
+
+        Random random = new Random(42);
+        List<TestItem> items = new ArrayList<>();
+        for (int version = 0; version < 20; version++) {
+            for (int id = 0; id < 100; id++) {
+                items.add(new TestItem(String.valueOf(id), new float[] { random.nextFloat(), random.nextFloat() }, version));
+            }
+        }
+        Collections.shuffle(items, random);
+
+        concurrentIndex.addAll(items, 8, NullProgressListener.INSTANCE, Integer.MAX_VALUE);
+
+        java.lang.reflect.Field locksField = HnswIndex.class.getDeclaredField("locks");
+        locksField.setAccessible(true);
+        assertThat(((Map<?, ?>) locksField.get(concurrentIndex)).isEmpty(), is(true));
+        assertThat(concurrentIndex.size(), is(100));
+    }
 }

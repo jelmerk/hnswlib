@@ -16,6 +16,7 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicReferenceArray;
 import java.util.concurrent.locks.*;
@@ -62,7 +63,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
     private AtomicReferenceArray<Node<TItem>> nodes;
     private MutableObjectIntMap<TId> lookup;
     private MutableObjectLongMap<TId> deletedItemVersions;
-    private Map<TId, Object> locks;
+    private ConcurrentHashMap<TId, IdLock> locks;
 
     private ObjectSerializer<TId> itemIdSerializer;
     private ObjectSerializer<TItem> itemSerializer;
@@ -96,7 +97,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
 
         this.lookup = new ObjectIntHashMap<>();
         this.deletedItemVersions = new ObjectLongHashMap<>();
-        this.locks = new HashMap<>();
+        this.locks = new ConcurrentHashMap<>();
 
         this.itemIdSerializer = builder.itemIdSerializer;
         this.itemSerializer = builder.itemSerializer;
@@ -266,7 +267,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
             lookup.put(item.id(), newNodeId);
             deletedItemVersions.remove(item.id());
 
-            Object lock = locks.computeIfAbsent(item.id(), k -> new Object());
+            IdLock lock = locks.compute(item.id(), (k, v) -> v == null ? new IdLock() : v.acquire());
 
             Node<TItem> entryPointCopy = entryPoint;
 
@@ -347,6 +348,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
                     }
                 }
             } finally {
+                locks.computeIfPresent(item.id(), (k, v) -> v.release());
                 synchronized (excludedCandidates) {
                     excludedCandidates.remove(newNodeId);
                 }
@@ -580,7 +582,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
         int lockCount = locks.size();
         size += RamUsage.shallowSizeOfInstance(locks.getClass())
                 + RamUsage.sizeOfHashMapEntries(lockCount)
-                + lockCount * RamUsage.shallowSizeOfInstance(Object.class);
+                + lockCount * RamUsage.shallowSizeOfInstance(IdLock.class);
 
         long nodeSize = RamUsage.shallowSizeOfInstance(Node.class);
         long listSize = RamUsage.shallowSizeOfInstance(IntArrayList.class);
@@ -864,7 +866,7 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
         this.visitedBitSetPool = new GenericObjectPool<>(() -> new ArrayBitSet(this.maxItemCount),
                 Runtime.getRuntime().availableProcessors());
         this.excludedCandidates = new ArrayBitSet(this.maxItemCount);
-        this.locks = new HashMap<>();
+        this.locks = new ConcurrentHashMap<>();
         this.exactView = new ExactView();
     }
 
@@ -1322,6 +1324,20 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
 
         int maxLevel() {
             return this.connections.length - 1;
+        }
+    }
+
+    static final class IdLock {
+
+        private int holders = 1;
+
+        IdLock acquire() {
+            holders++;
+            return this;
+        }
+
+        IdLock release() {
+            return --holders == 0 ? null : this;
         }
     }
 
