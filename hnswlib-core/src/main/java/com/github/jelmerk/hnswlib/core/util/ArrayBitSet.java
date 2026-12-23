@@ -1,12 +1,14 @@
 package com.github.jelmerk.hnswlib.core.util;
 
+import com.github.jelmerk.hnswlib.core.Accountable;
+
 import java.io.Serializable;
 import java.util.Arrays;
 
 /**
  * Bitset.
  */
-public class ArrayBitSet implements Serializable {
+public class ArrayBitSet implements Serializable, Accountable {
 
     private static final long serialVersionUID = 1L;
 
@@ -64,5 +66,13 @@ public class ArrayBitSet implements Serializable {
      */
     public void clear() {
         Arrays.fill(this.buffer, 0);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public long ramBytesUsed() {
+        return RamUsage.shallowSizeOfInstance(ArrayBitSet.class) + RamUsage.sizeOfIntArray(buffer.length);
     }
 }

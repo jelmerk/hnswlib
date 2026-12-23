@@ -15,68 +15,59 @@ Frequently asked questions
 
 - How much memory is used?
 
-  Rather than providing you with a complicated formula that takes many variables into account. I suggest 
-  using using [Java Agent for Memory Measurements](https://github.com/jbellis/jamm) to measure actual object
-  memory use including JVM overhead. Here's an example of how to do this :
-  
+  Rather than providing you with a complicated formula that takes many variables into account, I suggest
+  using [Java Agent for Memory Measurements](https://github.com/jbellis/jamm) to measure actual object
+  memory use including JVM overhead. Here's an example of how to do this with jamm 0.4.0:
+
         import org.github.jamm.MemoryMeter;
         import com.github.jelmerk.hnswlib.core.DistanceFunctions;
-        import com.github.jelmerk.hnswlib.core.Index;
-        
+        import com.github.jelmerk.hnswlib.core.hnsw.HnswIndex;
+
         import java.util.List;
-        
+
         public class MemoryMeasurement {
-       
+
             public static void main(String[] args) throws Exception {
                 List<MyItem> allElements = loadItemsToIndex();
-        
-                int increment = 100_000;
-                long lastSeenMemory = -1L;
-        
-                for (int i = increment; i <= allElements.size(); i += increment) {
-                    List<MyItem> items = allElements.subList(0, i);
-        
-                    long memoryUsed = createIndexAndMeasureMemory(items);
-        
-                    if (lastSeenMemory == -1) {
-                        System.out.printf("Memory used for index of size %d is %d bytes%n", i, memoryUsed);
-                    } else {
-                        System.out.printf("Memory used for index of size %d is %d bytes, delta with last generated index : %d bytes%n", i, memoryUsed, memoryUsed - lastSeenMemory);
-                    }
-                    
-                    lastSeenMemory = memoryUsed;
-                    createIndexAndMeaureMemory(items);
-                }
-            }
-        
-            private static long createIndexAndMeasureMemory(List<MyItem> items) throws InterruptedException {
-                MemoryMeter meter = new MemoryMeter();
 
-                Index<String, float[], MyItem, Float> index = HnswIndex
-                    .newBuilder(DistanceFunctions.FLOAT_COSINE_DISTANCE, items.size())
+                MemoryMeter meter = MemoryMeter.builder().build();
+
+                HnswIndex<String, float[], MyItem, Float> index = HnswIndex
+                    .newBuilder(allElements.get(0).dimensions(), DistanceFunctions.FLOAT_COSINE_DISTANCE, allElements.size())
                         .withM(16)
                         .build();
 
-                index.addAll(items);
-                
-                return meter.measureDeep(index);
+                int increment = 100_000;
+                long lastSeenMemory = meter.measureDeep(index);
+
+                for (int i = 0; i < allElements.size(); i += increment) {
+                    int end = Math.min(i + increment, allElements.size());
+                    index.addAll(allElements.subList(i, end));
+
+                    long memoryUsed = meter.measureDeep(index);
+
+                    System.out.printf("Memory used for index of size %d is %d bytes, delta with previous measurement : %d bytes%n",
+                            end, memoryUsed, memoryUsed - lastSeenMemory);
+
+                    lastSeenMemory = memoryUsed;
+                }
             }
-         }
- 
-   Run the above code with -javaagent:/path/to/jamm-0.3.0.jar 
-   
-   The output of this program will show approximately how much memory adding an additional 100.000 elements to this index will take up
-   Since the amount of memory used scales roughly linearly with the amount of elements you should be able to work out your memory requirements 
-   
+        }
+
+  Run the above code with -javaagent:/path/to/jamm-0.4.0.jar
+
+  The output of this program will show approximately how much memory adding an additional 100.000 elements to this index will take up.
+  Since the amount of memory used scales roughly linearly with the amount of elements you should be able to work out your memory requirements.
+
 
 - How do I measure the precision of the index ?
 
   By calling asExactIndex on the hnswlib index you create a view on the HnswIndex that produces exact results.
-  Which you can use to compare the resuls of the approximative index with
+  Which you can use to compare the results of the approximative index with
   
   
         HnswIndex<String, float[], Word, Float> hnswIndex = HnswIndex
-                .newBuilder(DistanceFunctions.FLOAT_COSINE_DISTANCE, words.size())
+                .newBuilder(dimensions, DistanceFunctions.FLOAT_COSINE_DISTANCE, words.size())
                 .build();
         hnswIndex.addAll(words);
 

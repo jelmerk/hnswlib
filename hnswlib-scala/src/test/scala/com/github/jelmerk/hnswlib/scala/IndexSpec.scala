@@ -31,4 +31,19 @@ class IndexSpec extends AnyFunSuite {
     loaded shouldBe a [BruteForceIndex[_, _, _, _]]
     loaded.size should be (1)
   }
+
+  test("reports memory used by an hnsw index and its exact view") {
+    val index = HnswIndex[String, Array[Float], TestItem, Float](2, floatCosineDistance, maxItemCount = 10)
+    index.add(item)
+
+    index.ramBytesUsed should be > 0L
+    index.asExactIndex.ramBytesUsed should be (index.ramBytesUsed)
+  }
+
+  test("reports memory used by a brute force index") {
+    val index = BruteForceIndex[String, Array[Float], TestItem, Float](2, floatCosineDistance)
+    index.add(item)
+
+    index.ramBytesUsed should be > 0L
+  }
 }

@@ -28,6 +28,8 @@ private[scala] class JavaIndexAdapter[TId, TVector, TItem <: Item[TId, TVector],
 
   override def size(): Int = delegate.size
 
+  override def ramBytesUsed(): Long = delegate.ramBytesUsed
+
   override def get(id: TId): Optional[TItem] = delegate.get(id) match {
     case Some(value) => Optional.of(value);
     case _ => Optional.empty()

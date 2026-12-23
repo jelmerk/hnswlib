@@ -51,4 +51,13 @@ public class GenericObjectPool<T> implements Serializable {
         items.add(item);
     }
 
+    /**
+     * Returns the maximum number of items in the pool.
+     *
+     * @return the maximum number of items in the pool
+     */
+    public int maxPoolSize() {
+        return items.size() + items.remainingCapacity();
+    }
+
 }
