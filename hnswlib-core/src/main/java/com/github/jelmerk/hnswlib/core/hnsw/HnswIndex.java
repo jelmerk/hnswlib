@@ -574,10 +574,8 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
         long bitSetSize = excludedCandidates.ramBytesUsed();
         size += bitSetSize * (1 + visitedBitSetPool.maxPoolSize());
 
-        size += RamUsage.shallowSizeOfInstance(lookup.getClass())
-                + RamUsage.sizeOfOpenAddressingTable(lookup.size(), Integer.BYTES);
-        size += RamUsage.shallowSizeOfInstance(deletedItemVersions.getClass())
-                + RamUsage.sizeOfOpenAddressingTable(deletedItemVersions.size(), Long.BYTES);
+        size += RamUsage.sizeOfOpenAddressingMap(lookup, lookup.size(), Integer.BYTES);
+        size += RamUsage.sizeOfOpenAddressingMap(deletedItemVersions, deletedItemVersions.size(), Long.BYTES);
 
         int lockCount = locks.size();
         size += RamUsage.shallowSizeOfInstance(locks.getClass())

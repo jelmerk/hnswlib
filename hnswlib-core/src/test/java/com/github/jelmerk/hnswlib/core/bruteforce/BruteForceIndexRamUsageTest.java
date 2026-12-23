@@ -36,9 +36,20 @@ class BruteForceIndexRamUsageTest {
         assertMatchesMeasured(index);
     }
 
+    @Test
+    void indexWithItemsRemovedAtHighVersionsMatchesMeasuredMemory() throws InterruptedException {
+        BruteForceIndex<String, float[], TestItem, Float> index = newIndex();
+        List<TestItem> items = randomItems(5_000);
+        index.addAll(items);
+        for (int i = 0; i < 1_000; i++) {
+            index.remove(items.get(i).id(), 1_000 + i);
+        }
+        assertMatchesMeasured(index);
+    }
+
     private void assertMatchesMeasured(BruteForceIndex<String, float[], TestItem, Float> index) {
         double measured = meter.measureDeep(index);
-        assertThat((double) index.ramBytesUsed(), closeTo(measured, measured * 0.05));
+        assertThat((double) index.ramBytesUsed(), closeTo(measured, measured * 0.01));
     }
 
     private static BruteForceIndex<String, float[], TestItem, Float> newIndex() {

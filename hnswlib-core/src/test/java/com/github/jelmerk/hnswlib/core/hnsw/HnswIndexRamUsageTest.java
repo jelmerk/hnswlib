@@ -75,7 +75,7 @@ class HnswIndexRamUsageTest {
 
     private void assertMatchesMeasured(HnswIndex<String, float[], TestItem, Float> index) {
         double measured = meter.measureDeep(index);
-        assertThat((double) index.ramBytesUsed(), closeTo(measured, measured * 0.05));
+        assertThat((double) index.ramBytesUsed(), closeTo(measured, measured * 0.01));
     }
 
     private static HnswIndex<String, float[], TestItem, Float> newIndex(int maxItemCount) {

@@ -84,12 +84,14 @@ public class BruteForceIndex<TId, TVector, TItem extends Item<TId, TVector>, TDi
             size += RamUsage.sizeOfItem(item);
         }
 
-        int deletedCount = deletedItemVersions.size();
         size += RamUsage.shallowSizeOfInstance(deletedItemVersions.getClass())
-                + RamUsage.sizeOfHashMapEntries(deletedCount)
-                + deletedCount * RamUsage.shallowSizeOfInstance(Long.class);
-        for (TId id : deletedItemVersions.keySet()) {
-            size += RamUsage.sizeOfKnownObject(id);
+                + RamUsage.sizeOfHashMapEntries(deletedItemVersions.size());
+        for (Map.Entry<TId, Long> entry : deletedItemVersions.entrySet()) {
+            size += RamUsage.sizeOfKnownObject(entry.getKey());
+            long version = entry.getValue();
+            if (version < -128 || version > 127) {
+                size += RamUsage.shallowSizeOfInstance(Long.class);
+            }
         }
 
         return size;

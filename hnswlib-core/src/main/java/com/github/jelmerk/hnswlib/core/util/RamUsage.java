@@ -9,6 +9,7 @@ import java.lang.management.PlatformManagedObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -39,6 +40,19 @@ public final class RamUsage {
     private static final int HASH_MAP_NODE_BYTES;
 
     private static final boolean COMPACT_STRINGS;
+
+    private static final ClassValue<Optional<Field>> OPEN_ADDRESSING_KEYS = new ClassValue<Optional<Field>>() {
+        @Override
+        protected Optional<Field> computeValue(Class<?> type) {
+            try {
+                Field field = type.getDeclaredField("keys");
+                field.setAccessible(true);
+                return Optional.of(field);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                return Optional.empty();
+            }
+        }
+    };
 
     private static final ClassValue<Long> SHALLOW_SIZES = new ClassValue<Long>() {
         @Override
@@ -140,19 +154,30 @@ public final class RamUsage {
     }
 
     /**
-     * Returns the size of the key and value arrays of an Eclipse Collections open addressing map with object keys,
-     * excluding the map object and the keys.
+     * Returns the size of an Eclipse Collections open addressing map with object keys and primitive values, such as
+     * {@code ObjectIntHashMap}, excluding the keys. Reads the length of the map's key array, or estimates it from the
+     * number of entries when the array cannot be read.
      *
+     * @param map the map
      * @param size number of entries
      * @param valueBytes size of a single primitive value
      * @return size in bytes
      */
-    public static long sizeOfOpenAddressingTable(int size, int valueBytes) {
+    public static long sizeOfOpenAddressingMap(Object map, int size, int valueBytes) {
+        int length = openAddressingTableLength(map, size);
+        return shallowSizeOfInstance(map.getClass()) + sizeOfObjectArray(length) + sizeOfArray(length, valueBytes);
+    }
+
+    private static int openAddressingTableLength(Object map, int size) {
+        Object keys = readOpenAddressingKeys(map);
+        if (keys instanceof Object[]) {
+            return ((Object[]) keys).length;
+        }
         int length = 16;
         while (size > length / 2) {
             length <<= 1;
         }
-        return sizeOfObjectArray(length) + sizeOfArray(length, valueBytes);
+        return length;
     }
 
     /**
@@ -215,6 +240,18 @@ public final class RamUsage {
             return shallowSizeOfInstance(obj.getClass());
         } else {
             return 0;
+        }
+    }
+
+    private static Object readOpenAddressingKeys(Object map) {
+        Optional<Field> keys = OPEN_ADDRESSING_KEYS.get(map.getClass());
+        if (!keys.isPresent()) {
+            return null;
+        }
+        try {
+            return keys.get().get(map);
+        } catch (IllegalAccessException e) {
+            return null;
         }
     }
 
