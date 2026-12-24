@@ -1,7 +1,8 @@
 package com.github.jelmerk.hnswlib
 
 import com.github.jelmerk.hnswlib.core.{DistanceFunctions => JDistanceFunctions}
-import com.github.jelmerk.hnswlib.jdk17.Jdk17DistanceFunctions
+import com.github.jelmerk.hnswlib.core.quantization.{ScalarQuantizedDistances, ScalarQuantizedVector}
+import com.github.jelmerk.hnswlib.jdk17.{Jdk17DistanceFunctions, Jdk17ScalarQuantizedDistances}
 
 package object scala {
 
@@ -128,6 +129,18 @@ package object scala {
   val doubleSparseVectorInnerProduct: DistanceFunction[SparseVector[Array[Double]], Double] =
     JDistanceFunctions.DOUBLE_SPARSE_VECTOR_INNER_PRODUCT.distance
 
+  /**
+    * Approximates the euclidean distance between the vectors two scalar quantized codes were made from.
+    */
+  val scalarQuantizedEuclideanDistance: DistanceFunction[ScalarQuantizedVector, Float] =
+    ScalarQuantizedDistances.EUCLIDEAN_DISTANCE.distance
+
+  /**
+    * Approximates one minus the inner product of the vectors two scalar quantized codes were made from.
+    */
+  val scalarQuantizedInnerProduct: DistanceFunction[ScalarQuantizedVector, Float] =
+    ScalarQuantizedDistances.INNER_PRODUCT.distance
+
   object jdk17DistanceFunctions {
 
     /**
@@ -189,6 +202,18 @@ package object scala {
      * Calculates the bray curtis distance.
      */
     val vectorFloat256BrayCurtisDistance: DistanceFunction[Array[Float], Float] = Jdk17DistanceFunctions.VECTOR_FLOAT_256_BRAY_CURTIS_DISTANCE.distance
+
+    /**
+     * Approximates the euclidean distance between the vectors two scalar quantized codes were made from.
+     */
+    val vectorScalarQuantizedEuclideanDistance: DistanceFunction[ScalarQuantizedVector, Float] =
+      Jdk17ScalarQuantizedDistances.EUCLIDEAN_DISTANCE.distance
+
+    /**
+     * Approximates one minus the inner product of the vectors two scalar quantized codes were made from.
+     */
+    val vectorScalarQuantizedInnerProduct: DistanceFunction[ScalarQuantizedVector, Float] =
+      Jdk17ScalarQuantizedDistances.INNER_PRODUCT.distance
 
   }
 }
