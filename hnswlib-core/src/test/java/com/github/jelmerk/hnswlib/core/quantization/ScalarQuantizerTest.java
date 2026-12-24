@@ -1,0 +1,118 @@
+package com.github.jelmerk.hnswlib.core.quantization;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+import org.junit.jupiter.api.Test;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
+import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.lessThan;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class ScalarQuantizerTest {
+
+    private final float[] vector = { 1f, -2f, 3f, 0.5f, -1.5f };
+
+    @Test
+    void encodesVectorsToKnownCodes() {
+        ScalarQuantizedVector code = ScalarQuantizer.create(-2f, 3f, 5).encode(vector);
+
+        assertThat(code.code(), is(new byte[] { -103, 0, -1, 127, 26 }));
+        assertThat(Float.floatToIntBits(code.scale()), is(1017159841));
+        assertThat(Float.floatToIntBits(code.correction()), is(-1052790662));
+    }
+
+    @Test
+    void fitsTheRangeOfAllValues() {
+        List<float[]> vectors = Arrays.asList(new float[] { -1f, 2f }, new float[] { 0.5f, 4f });
+
+        ScalarQuantizer quantizer = ScalarQuantizer.fit(vectors, 1);
+
+        assertThat(quantizer.minimum(), is(-1f));
+        assertThat(quantizer.maximum(), is(4f));
+        assertThat(quantizer.dimensions(), is(2));
+    }
+
+    @Test
+    void fitsARangeWithinTheValues() {
+        List<float[]> vectors = gaussianVectors(200, 32);
+
+        ScalarQuantizer full = ScalarQuantizer.fit(vectors, 1);
+        ScalarQuantizer fitted = ScalarQuantizer.fit(vectors, 0.99);
+
+        assertThat(fitted.minimum(), greaterThanOrEqualTo(full.minimum()));
+        assertThat(fitted.maximum(), lessThanOrEqualTo(full.maximum()));
+        assertThat(fitted.maximum() - fitted.minimum(), lessThan(full.maximum() - full.minimum()));
+    }
+
+    @Test
+    void fitsTheDefaultConfidenceInterval() {
+        List<float[]> vectors = gaussianVectors(200, 32);
+
+        ScalarQuantizer fitted = ScalarQuantizer.fit(vectors);
+        ScalarQuantizer explicit = ScalarQuantizer.fit(vectors, ScalarQuantizer.DEFAULT_CONFIDENCE_INTERVAL);
+
+        assertThat(fitted.minimum(), is(explicit.minimum()));
+        assertThat(fitted.maximum(), is(explicit.maximum()));
+    }
+
+    @Test
+    void approximatesTheInnerProductOfNearbyVectors() {
+        Random random = new Random(3);
+        List<float[]> vectors = gaussianVectors(200, 64);
+        ScalarQuantizer quantizer = ScalarQuantizer.fit(vectors);
+
+        double error = 0;
+        for (float[] u : vectors) {
+            float[] v = new float[u.length];
+            for (int i = 0; i < u.length; i++) {
+                v[i] = u[i] + (float) random.nextGaussian() * 0.05f;
+            }
+            float exact = 1 - dot(u, v);
+            float approximate = ScalarQuantizedDistances.INNER_PRODUCT.distance(quantizer.encode(u), quantizer.encode(v));
+            error += Math.abs(exact - approximate);
+        }
+
+        assertThat(error / vectors.size(), lessThan(0.2));
+    }
+
+    @Test
+    void rejectsAVectorWithADifferentNumberOfDimensions() {
+        ScalarQuantizer quantizer = ScalarQuantizer.create(-1f, 1f, 3);
+
+        assertThrows(IllegalArgumentException.class, () -> quantizer.encode(new float[] { 1f, 2f }));
+    }
+
+    @Test
+    void rejectsFittingOnNoVectors() {
+        assertThrows(IllegalArgumentException.class,
+                () -> ScalarQuantizer.fit(Collections.<float[]>emptyList()));
+    }
+
+    private static List<float[]> gaussianVectors(int count, int dimensions) {
+        Random random = new Random(42);
+        List<float[]> vectors = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            float[] vector = new float[dimensions];
+            for (int j = 0; j < dimensions; j++) {
+                vector[j] = (float) random.nextGaussian();
+            }
+            vectors.add(vector);
+        }
+        return vectors;
+    }
+
+    private static float dot(float[] u, float[] v) {
+        float sum = 0;
+        for (int i = 0; i < u.length; i++) {
+            sum += u[i] * v[i];
+        }
+        return sum;
+    }
+}
