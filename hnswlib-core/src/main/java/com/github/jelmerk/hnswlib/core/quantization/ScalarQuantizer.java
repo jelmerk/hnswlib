@@ -7,16 +7,21 @@ import java.util.Collection;
 /**
  * Quantizes vectors to one byte per dimension.
  * <p>
- * A value {@code v}, after an optional random rotation, is stored as step {@code q = round((v - minimum) / scale)},
- * clamped to 0 to 255, so it is approximated by {@code minimum + scale · q} with rounding error
- * {@code e = v - minimum - scale · q}. The inner product of two vectors is then approximated by
- * {@code scale² · Σ qa · qb + ca + cb}, where {@code c = Σ minimum · (v - minimum / 2) + Σ e · scale · q} is the
- * correction of each vector. The first sum accounts exactly for the terms of the inner product that involve the
- * minimum, the second approximates the cross terms of rounding error and steps with the vector's own steps.
+ * A value {@code v} is stored as step {@code q = round((v - minimum) / scale)}, clamped to 0 to 255, so it is
+ * approximated by {@code minimum + scale · q} with rounding error {@code e = v - minimum - scale · q}. The inner product
+ * of two vectors is then approximated by {@code scale² · Σ qa · qb + ca + cb}, where
+ * {@code c = Σ minimum · (v - minimum / 2) + Σ e · scale · q} is the correction of each vector. The first sum accounts
+ * exactly for the terms of the inner product that involve the minimum, the second approximates the cross terms of
+ * rounding error and steps with the vector's own steps.
  */
 public final class ScalarQuantizer implements Serializable {
 
     private static final long serialVersionUID = 1L;
+
+    /**
+     * Share of values that falls within the range of a quantizer fitted without an explicit confidence interval.
+     */
+    public static final double DEFAULT_CONFIDENCE_INTERVAL = 0.9999;
 
     private final float minimum;
 
@@ -24,15 +29,12 @@ public final class ScalarQuantizer implements Serializable {
 
     private final int dimensions;
 
-    private final RandomRotation rotation;
-
     private final float scale;
 
-    private ScalarQuantizer(float minimum, float maximum, int dimensions, RandomRotation rotation) {
+    private ScalarQuantizer(float minimum, float maximum, int dimensions) {
         this.minimum = minimum;
         this.maximum = maximum;
         this.dimensions = dimensions;
-        this.rotation = rotation;
         this.scale = maximum > minimum ? (maximum - minimum) / 255f : 1f;
     }
 
@@ -42,28 +44,21 @@ public final class ScalarQuantizer implements Serializable {
      * @param minimum lower end of the range
      * @param maximum upper end of the range
      * @param dimensions number of dimensions of the vectors
-     * @param rotation rotation applied to vectors before they are quantized, or null
      * @return the quantizer
      */
-    public static ScalarQuantizer create(float minimum, float maximum, int dimensions, RandomRotation rotation) {
-        if (rotation != null && rotation.dimensions() != dimensions) {
-            throw new IllegalArgumentException("Rotation has " + rotation.dimensions()
-                    + " dimensions but the vectors have " + dimensions + " dimensions.");
-        }
-        return new ScalarQuantizer(minimum, maximum, dimensions, rotation);
+    public static ScalarQuantizer create(float minimum, float maximum, int dimensions) {
+        return new ScalarQuantizer(minimum, maximum, dimensions);
     }
 
     /**
-     * Fits a quantizer on a sample of vectors. The range covers {@code 1 - 1 / (d + 1)} of the values, centered on
-     * the median, for vectors with {@code d} dimensions.
+     * Fits a quantizer on a sample of vectors. The range covers {@link #DEFAULT_CONFIDENCE_INTERVAL} of the values,
+     * centered on the median.
      *
      * @param vectors the sample
-     * @param rotation rotation applied to vectors before they are quantized, or null
      * @return the quantizer
      */
-    public static ScalarQuantizer fit(Collection<float[]> vectors, RandomRotation rotation) {
-        int dimensions = dimensions(vectors);
-        return fit(vectors, 1 - 1d / (dimensions + 1), rotation);
+    public static ScalarQuantizer fit(Collection<float[]> vectors) {
+        return fit(vectors, DEFAULT_CONFIDENCE_INTERVAL);
     }
 
     /**
@@ -71,15 +66,17 @@ public final class ScalarQuantizer implements Serializable {
      *
      * @param vectors the sample
      * @param confidenceInterval share of values that falls within the range, centered on the median
-     * @param rotation rotation applied to vectors before they are quantized, or null
      * @return the quantizer
      */
-    public static ScalarQuantizer fit(Collection<float[]> vectors, double confidenceInterval, RandomRotation rotation) {
+    public static ScalarQuantizer fit(Collection<float[]> vectors, double confidenceInterval) {
         if (confidenceInterval <= 0 || confidenceInterval > 1) {
             throw new IllegalArgumentException("Confidence interval must be greater than 0 and at most 1.");
         }
+        if (vectors.isEmpty()) {
+            throw new IllegalArgumentException("Cannot fit a quantizer on no vectors.");
+        }
 
-        int dimensions = dimensions(vectors);
+        int dimensions = vectors.iterator().next().length;
 
         float[] values = new float[vectors.size() * dimensions];
         int offset = 0;
@@ -87,8 +84,7 @@ public final class ScalarQuantizer implements Serializable {
             if (vector.length != dimensions) {
                 throw new IllegalArgumentException("All vectors must have " + dimensions + " dimensions.");
             }
-            float[] rotated = rotation == null ? vector : rotation.rotate(vector);
-            System.arraycopy(rotated, 0, values, offset, dimensions);
+            System.arraycopy(vector, 0, values, offset, dimensions);
             offset += dimensions;
         }
         Arrays.sort(values);
@@ -97,7 +93,7 @@ public final class ScalarQuantizer implements Serializable {
         float minimum = values[(int) Math.floor(lower * (values.length - 1))];
         float maximum = values[(int) Math.ceil((1 - lower) * (values.length - 1))];
 
-        return create(minimum, maximum, dimensions, rotation);
+        return create(minimum, maximum, dimensions);
     }
 
     /**
@@ -128,15 +124,6 @@ public final class ScalarQuantizer implements Serializable {
     }
 
     /**
-     * Returns the rotation applied to vectors before they are quantized, or null.
-     *
-     * @return the rotation
-     */
-    public RandomRotation rotation() {
-        return rotation;
-    }
-
-    /**
      * Encodes a vector.
      *
      * @param vector vector with {@link #dimensions()} values
@@ -148,11 +135,10 @@ public final class ScalarQuantizer implements Serializable {
                     + " dimensions but the quantizer was fitted on vectors with " + dimensions + " dimensions.");
         }
 
-        float[] values = rotation == null ? vector : rotation.rotate(vector);
         byte[] code = new byte[dimensions];
         double correction = 0d;
         for (int i = 0; i < dimensions; i++) {
-            float value = values[i];
+            float value = vector[i];
             float offset = value - minimum;
             int step = Math.min(255, Math.max(0, Math.round(offset / scale)));
             float quantized = scale * step;
@@ -160,12 +146,5 @@ public final class ScalarQuantizer implements Serializable {
             correction += minimum * (value - minimum / 2) + (offset - quantized) * quantized;
         }
         return new ScalarQuantizedVector(code, scale, (float) correction);
-    }
-
-    private static int dimensions(Collection<float[]> vectors) {
-        if (vectors.isEmpty()) {
-            throw new IllegalArgumentException("Cannot fit a quantizer on no vectors.");
-        }
-        return vectors.iterator().next().length;
     }
 }

@@ -20,19 +20,11 @@ class ScalarQuantizerTest {
     private final float[] vector = { 1f, -2f, 3f, 0.5f, -1.5f };
 
     @Test
-    void encodesRotatedVectorsToKnownCodes() {
-        ScalarQuantizedVector code = ScalarQuantizer.create(-2f, 3f, 5, RandomRotation.create(5, 42L)).encode(vector);
-
-        assertThat(code.code(), is(new byte[] { 0, 50, -1, 79, 122 }));
-        assertThat(Float.floatToIntBits(code.scale()), is(1017159841));
-        assertThat(Float.floatToIntBits(code.correction()), is(-1056093137));
-    }
-
-    @Test
-    void encodesVectorsThatAreNotRotatedToKnownCodes() {
-        ScalarQuantizedVector code = ScalarQuantizer.create(-2f, 3f, 5, null).encode(vector);
+    void encodesVectorsToKnownCodes() {
+        ScalarQuantizedVector code = ScalarQuantizer.create(-2f, 3f, 5).encode(vector);
 
         assertThat(code.code(), is(new byte[] { -103, 0, -1, 127, 26 }));
+        assertThat(Float.floatToIntBits(code.scale()), is(1017159841));
         assertThat(Float.floatToIntBits(code.correction()), is(-1052790662));
     }
 
@@ -40,7 +32,7 @@ class ScalarQuantizerTest {
     void fitsTheRangeOfAllValues() {
         List<float[]> vectors = Arrays.asList(new float[] { -1f, 2f }, new float[] { 0.5f, 4f });
 
-        ScalarQuantizer quantizer = ScalarQuantizer.fit(vectors, 1, null);
+        ScalarQuantizer quantizer = ScalarQuantizer.fit(vectors, 1);
 
         assertThat(quantizer.minimum(), is(-1f));
         assertThat(quantizer.maximum(), is(4f));
@@ -51,8 +43,8 @@ class ScalarQuantizerTest {
     void fitsARangeWithinTheValues() {
         List<float[]> vectors = gaussianVectors(200, 32);
 
-        ScalarQuantizer full = ScalarQuantizer.fit(vectors, 1, null);
-        ScalarQuantizer fitted = ScalarQuantizer.fit(vectors, null);
+        ScalarQuantizer full = ScalarQuantizer.fit(vectors, 1);
+        ScalarQuantizer fitted = ScalarQuantizer.fit(vectors, 0.99);
 
         assertThat(fitted.minimum(), greaterThanOrEqualTo(full.minimum()));
         assertThat(fitted.maximum(), lessThanOrEqualTo(full.maximum()));
@@ -60,10 +52,21 @@ class ScalarQuantizerTest {
     }
 
     @Test
+    void fitsTheDefaultConfidenceInterval() {
+        List<float[]> vectors = gaussianVectors(200, 32);
+
+        ScalarQuantizer fitted = ScalarQuantizer.fit(vectors);
+        ScalarQuantizer explicit = ScalarQuantizer.fit(vectors, ScalarQuantizer.DEFAULT_CONFIDENCE_INTERVAL);
+
+        assertThat(fitted.minimum(), is(explicit.minimum()));
+        assertThat(fitted.maximum(), is(explicit.maximum()));
+    }
+
+    @Test
     void approximatesTheInnerProductOfNearbyVectors() {
         Random random = new Random(3);
         List<float[]> vectors = gaussianVectors(200, 64);
-        ScalarQuantizer quantizer = ScalarQuantizer.fit(vectors, RandomRotation.create(64, 1L));
+        ScalarQuantizer quantizer = ScalarQuantizer.fit(vectors);
 
         double error = 0;
         for (float[] u : vectors) {
@@ -81,21 +84,15 @@ class ScalarQuantizerTest {
 
     @Test
     void rejectsAVectorWithADifferentNumberOfDimensions() {
-        ScalarQuantizer quantizer = ScalarQuantizer.create(-1f, 1f, 3, null);
+        ScalarQuantizer quantizer = ScalarQuantizer.create(-1f, 1f, 3);
 
         assertThrows(IllegalArgumentException.class, () -> quantizer.encode(new float[] { 1f, 2f }));
     }
 
     @Test
-    void rejectsARotationWithADifferentNumberOfDimensions() {
-        assertThrows(IllegalArgumentException.class,
-                () -> ScalarQuantizer.create(-1f, 1f, 3, RandomRotation.create(4, 1L)));
-    }
-
-    @Test
     void rejectsFittingOnNoVectors() {
         assertThrows(IllegalArgumentException.class,
-                () -> ScalarQuantizer.fit(Collections.<float[]>emptyList(), null));
+                () -> ScalarQuantizer.fit(Collections.<float[]>emptyList()));
     }
 
     private static List<float[]> gaussianVectors(int count, int dimensions) {
