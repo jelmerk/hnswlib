@@ -2,7 +2,6 @@ package com.github.jelmerk.hnswlib.jdk17;
 
 import com.github.jelmerk.hnswlib.core.DistanceFunction;
 import com.github.jelmerk.hnswlib.core.DistanceFunctions;
-import com.github.jelmerk.hnswlib.jdk17.Jdk17DistanceFunctions;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -15,7 +14,9 @@ import static org.hamcrest.Matchers.closeTo;
 
 public class Jdk17DistanceFunctionsTest {
 
-    private final double error = 1e-3;
+    private static final int[] DIMENSIONS = { 1, 3, 4, 7, 8, 15, 16, 17, 31, 32, 33, 63, 64, 65, 66, 100, 128, 129, 768, 1000 };
+
+    private final Random random = new Random(42);
 
     private final float[] floatVector1 = createRandomVector(66);
     private final float[] floatVector2 = createRandomVector(66);
@@ -24,113 +25,53 @@ public class Jdk17DistanceFunctionsTest {
     private final float[] sharedZerosVector2 = new float[] { 0f, 2f, 0f, 2f, 0f, 0f, 0f, 1f, 1f, 0f, 3f, 0f, 0f, 0f, 0f, 0f, 1f, 1f };
 
     @Test
-    void float128CosineDistance() {
-        float result1 = DistanceFunctions.FLOAT_COSINE_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_128_COSINE_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2 , closeTo(result1, error));
+    void cosineDistance() {
+        assertMatchesScalar(DistanceFunctions.FLOAT_COSINE_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_COSINE_DISTANCE);
     }
 
     @Test
-    void float256CosineDistance() {
-        float result1 = DistanceFunctions.FLOAT_COSINE_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_COSINE_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2 , closeTo(result1, error));
+    void innerProduct() {
+        assertMatchesScalar(DistanceFunctions.FLOAT_INNER_PRODUCT, Jdk17DistanceFunctions.VECTOR_FLOAT_INNER_PRODUCT);
     }
 
     @Test
-    void float128InnerProduct() {
-        float result1 = DistanceFunctions.FLOAT_INNER_PRODUCT.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_128_INNER_PRODUCT.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2 , closeTo(result1, error));
+    void euclideanDistance() {
+        assertMatchesScalar(DistanceFunctions.FLOAT_EUCLIDEAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_EUCLIDEAN_DISTANCE);
     }
 
     @Test
-    void float256InnerProduct() {
-        float result1 = DistanceFunctions.FLOAT_INNER_PRODUCT.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_INNER_PRODUCT.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2 , closeTo(result1, error));
+    void manhattanDistance() {
+        assertMatchesScalar(DistanceFunctions.FLOAT_MANHATTAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_MANHATTAN_DISTANCE);
     }
 
     @Test
-    void float128EuclideanDistance() {
-        float result1 = DistanceFunctions.FLOAT_EUCLIDEAN_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_128_EUCLIDEAN_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2 , closeTo(result1, error));
+    void canberraDistance() {
+        assertMatchesScalar(DistanceFunctions.FLOAT_CANBERRA_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_CANBERRA_DISTANCE);
     }
 
     @Test
-    void float256EuclideanDistance() {
-        float result1 = DistanceFunctions.FLOAT_EUCLIDEAN_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_EUCLIDEAN_DISTANCE.distance(floatVector1, floatVector2);
+    void canberraDistanceWithSharedZeros() {
+        float expected = DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2);
+        float actual = Jdk17DistanceFunctions.VECTOR_FLOAT_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2);
 
-        assertThat((double) result2 , closeTo(result1, error));
+        assertThat((double) actual, closeTo(expected, 1e-4));
     }
 
     @Test
-    void float128ManhattanDistance() {
-        float result1 = DistanceFunctions.FLOAT_MANHATTAN_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_128_MANHATTAN_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2 , closeTo(result1, error));
+    void brayCurtisDistance() {
+        assertMatchesScalar(DistanceFunctions.FLOAT_BRAY_CURTIS_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_BRAY_CURTIS_DISTANCE);
     }
 
-    @Test
-    void float256ManhattanDistance() {
-        float result1 = DistanceFunctions.FLOAT_MANHATTAN_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_MANHATTAN_DISTANCE.distance(floatVector1, floatVector2);
+    private void assertMatchesScalar(DistanceFunction<float[], Float> scalar, DistanceFunction<float[], Float> vector) {
+        for (int dimensions : DIMENSIONS) {
+            float[] u = createRandomVector(dimensions);
+            float[] v = createRandomVector(dimensions);
 
-        assertThat((double) result2 , closeTo(result1, error));
-    }
+            float expected = scalar.distance(u, v);
+            float actual = vector.distance(u, v);
 
-    @Test
-    void float128CanberraDistance() {
-        float result1 = DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_128_CANBERRA_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2, closeTo(result1, error));
-    }
-
-    @Test
-    void float256CanberraDistance() {
-        float result1 = DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_CANBERRA_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2, closeTo(result1, error));
-    }
-
-    @Test
-    void float128CanberraDistanceWithSharedZeros() {
-        float result = Jdk17DistanceFunctions.VECTOR_FLOAT_128_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2);
-
-        assertThat((double) result, closeTo(DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2), error));
-    }
-
-    @Test
-    void float256CanberraDistanceWithSharedZeros() {
-        float result = Jdk17DistanceFunctions.VECTOR_FLOAT_256_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2);
-
-        assertThat((double) result, closeTo(DistanceFunctions.FLOAT_CANBERRA_DISTANCE.distance(sharedZerosVector1, sharedZerosVector2), error));
-    }
-
-    @Test
-    void float128BrayCurtisDistance() {
-        float result1 = DistanceFunctions.FLOAT_BRAY_CURTIS_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_128_BRAY_CURTIS_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2, closeTo(result1, error));
-    }
-
-    @Test
-    void float256BrayCurtisDistance() {
-        float result1 = DistanceFunctions.FLOAT_BRAY_CURTIS_DISTANCE.distance(floatVector1, floatVector2);
-        float result2 = Jdk17DistanceFunctions.VECTOR_FLOAT_256_BRAY_CURTIS_DISTANCE.distance(floatVector1, floatVector2);
-
-        assertThat((double) result2, closeTo(result1, error));
+            assertThat("dimensions " + dimensions, (double) actual, closeTo(expected, 1e-4 * Math.max(1, Math.abs(expected))));
+        }
     }
 
     @Test
@@ -141,23 +82,12 @@ public class Jdk17DistanceFunctionsTest {
 
         List<Pair<DistanceFunction<float[], Float>, DistanceFunction<float[], Float>>> pairs = new ArrayList<>();
 
-        pairs.add(new Pair<>("inner product float 128", DistanceFunctions.FLOAT_INNER_PRODUCT, Jdk17DistanceFunctions.VECTOR_FLOAT_128_INNER_PRODUCT));
-        pairs.add(new Pair<>("inner product float 256", DistanceFunctions.FLOAT_INNER_PRODUCT, Jdk17DistanceFunctions.VECTOR_FLOAT_256_INNER_PRODUCT));
-
-        pairs.add(new Pair<>("cosine float 128", DistanceFunctions.FLOAT_COSINE_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_128_COSINE_DISTANCE));
-        pairs.add(new Pair<>("cosine float 256", DistanceFunctions.FLOAT_COSINE_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_256_COSINE_DISTANCE));
-
-        pairs.add(new Pair<>("euclidean float 128", DistanceFunctions.FLOAT_EUCLIDEAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_128_EUCLIDEAN_DISTANCE));
-        pairs.add(new Pair<>("euclidean float 256", DistanceFunctions.FLOAT_EUCLIDEAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_256_EUCLIDEAN_DISTANCE));
-
-        pairs.add(new Pair<>("manhattan float 128", DistanceFunctions.FLOAT_MANHATTAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_128_MANHATTAN_DISTANCE));
-        pairs.add(new Pair<>("manhattan float 256", DistanceFunctions.FLOAT_MANHATTAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_256_MANHATTAN_DISTANCE));
-
-        pairs.add(new Pair<>("bray curtis float 128", DistanceFunctions.FLOAT_BRAY_CURTIS_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_128_BRAY_CURTIS_DISTANCE));
-        pairs.add(new Pair<>("bray curtis float 256", DistanceFunctions.FLOAT_BRAY_CURTIS_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_256_BRAY_CURTIS_DISTANCE));
-
-        pairs.add(new Pair<>("canberra float 128", DistanceFunctions.FLOAT_CANBERRA_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_128_CANBERRA_DISTANCE));
-        pairs.add(new Pair<>("canberra float 256", DistanceFunctions.FLOAT_CANBERRA_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_256_CANBERRA_DISTANCE));
+        pairs.add(new Pair<>("inner product", DistanceFunctions.FLOAT_INNER_PRODUCT, Jdk17DistanceFunctions.VECTOR_FLOAT_INNER_PRODUCT));
+        pairs.add(new Pair<>("cosine", DistanceFunctions.FLOAT_COSINE_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_COSINE_DISTANCE));
+        pairs.add(new Pair<>("euclidean", DistanceFunctions.FLOAT_EUCLIDEAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_EUCLIDEAN_DISTANCE));
+        pairs.add(new Pair<>("manhattan", DistanceFunctions.FLOAT_MANHATTAN_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_MANHATTAN_DISTANCE));
+        pairs.add(new Pair<>("bray curtis", DistanceFunctions.FLOAT_BRAY_CURTIS_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_BRAY_CURTIS_DISTANCE));
+        pairs.add(new Pair<>("canberra", DistanceFunctions.FLOAT_CANBERRA_DISTANCE, Jdk17DistanceFunctions.VECTOR_FLOAT_CANBERRA_DISTANCE));
 
         for (Pair<DistanceFunction<float[], Float>, DistanceFunction<float[], Float>> pair : pairs) {
 
@@ -182,13 +112,7 @@ public class Jdk17DistanceFunctionsTest {
         return end - start;
     }
 
-    private static float[] createRandomVector(int size) {
-        return createRandomVector(size, System.nanoTime());
-    }
-
-    private static float[] createRandomVector(int size, long seed) {
-        Random random = new Random(seed);
-
+    private float[] createRandomVector(int size) {
         float[] result = new float[size];
 
         for (int i = 0; i < size; i++) {
