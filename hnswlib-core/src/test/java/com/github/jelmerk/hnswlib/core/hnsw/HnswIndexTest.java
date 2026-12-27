@@ -54,6 +54,24 @@ class HnswIndexTest {
     }
 
     @Test
+    void rejectMBelowMinimum() {
+        for (int invalidM : new int[] { 1, 0, -1 }) {
+            assertThrows(IllegalArgumentException.class, () ->
+                    HnswIndex.newBuilder(dimensions, distanceFunction, maxItemCount).withM(invalidM));
+        }
+    }
+
+    @Test
+    void addItemWithMinimumM() {
+        HnswIndex<String, float[], TestItem, Float> smallIndex = HnswIndex
+                .newBuilder(dimensions, distanceFunction, maxItemCount)
+                .withM(2)
+                .build();
+
+        assertThat(smallIndex.add(item1), is(true));
+    }
+
+    @Test
     void returnEf() {
         assertThat(index.getEf(), is(ef));
     }
