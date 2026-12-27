@@ -1432,8 +1432,12 @@ public class HnswIndex<TId, TVector, TItem extends Item<TId, TVector>, TDistance
          *
          * @param m the number of bi-directional links created for every new element during construction
          * @return the builder.
+         * @throws IllegalArgumentException if m is less than 2
          */
         public TBuilder withM(int m) {
+            if (m < 2) {
+                throw new IllegalArgumentException("m must be at least 2");
+            }
             this.m = m;
             return self();
         }
