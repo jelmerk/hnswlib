@@ -1,4 +1,4 @@
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.github.jelmerk/hnswlib-scala_2.11/badge.svg)](https://maven-badges.herokuapp.com/maven-central/com.github.jelmerk/hnswlib-scala_2.11) [![Scaladoc](https://javadoc.io/badge2/com.github.jelmerk/hnswlib-scala_2.11/javadoc.svg)](https://javadoc.io/doc/com.github.jelmerk/hnswlib-scala_2.11)
+[![Maven Central](https://img.shields.io/maven-central/v/com.github.jelmerk/hnswlib-scala_2.11)](https://central.sonatype.com/artifact/com.github.jelmerk/hnswlib-scala_2.11) [![Scaladoc](https://javadoc.io/badge2/com.github.jelmerk/hnswlib-scala_2.11/javadoc.svg)](https://javadoc.io/doc/com.github.jelmerk/hnswlib-scala_2.11)
 
 hnswlib-scala
 =============
