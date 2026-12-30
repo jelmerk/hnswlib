@@ -1,4 +1,4 @@
-[![Maven Central](https://maven-badges.herokuapp.com/maven-central/com.github.jelmerk/hnswlib-metrics-dropwizard/badge.svg)](https://maven-badges.herokuapp.com/maven-central/com.github.jelmerk/hnswlib-metrics-dropwizard) [![Javadoc](https://javadoc.io/badge2/com.github.jelmerk/hnswlib-metrics-dropwizard/javadoc.svg)](https://javadoc.io/doc/com.github.jelmerk/hnswlib-metrics-dropwizard)
+[![Maven Central](https://img.shields.io/maven-central/v/com.github.jelmerk/hnswlib-metrics-dropwizard)](https://central.sonatype.com/artifact/com.github.jelmerk/hnswlib-metrics-dropwizard) [![Javadoc](https://javadoc.io/badge2/com.github.jelmerk/hnswlib-metrics-dropwizard/javadoc.svg)](https://javadoc.io/doc/com.github.jelmerk/hnswlib-metrics-dropwizard)
 
 hnswlib-metrics-dropwizard
 ==========================
